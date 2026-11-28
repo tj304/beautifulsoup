@@ -505,6 +505,10 @@ class BeautifulSoup(Tag):
         self.markup = None
         self.builder.soup = None
 
+    def __iter__(self) -> Iterator[PageElement]:
+        """Yield all document nodes in depth-first document order."""
+        return self.descendants
+
     def copy_self(self) -> "BeautifulSoup":
         """Create a new BeautifulSoup object with the same TreeBuilder,
         but not associated with any markup.
@@ -1088,20 +1092,7 @@ class BeautifulSoup(Tag):
         sourcepos: Optional[int] = None,
         namespaces: Optional[Dict[str, str]] = None,
     ) -> Optional[Tag]:
-        """handle_starttag() when a `SoupReplacer` is active.
-
-        The tag is created under its source-markup name, so builder
-        decisions that depend on the markup (such as whether it is a void
-        element like <br>) are unchanged. The replacer then transforms it
-        before ``parse_only`` is consulted and before it enters the tree,
-        so the strainer and the rest of the parse see the replaced tag.
-
-        The tag's source name is remembered so that the parser's end-tag
-        event, which still carries the source name, closes this tag even
-        if it was renamed. See `handle_endtag`.
-
-        :meta private:
-        """
+        
         replacer = cast(SoupReplacer, self.replacer)
         tag_class = cast(Type[Tag], self.element_classes.get(Tag, Tag))
         tag = tag_class(
@@ -1154,16 +1145,6 @@ class BeautifulSoup(Tag):
             self._popToTag(name, nsprefix)
 
     def _popToSourceTag(self, name: str, nsprefix: Optional[str] = None) -> None:
-        """Close the most recent open tag whose *source* name is `name`.
-
-        Used instead of `_popToTag` while a `SoupReplacer` is active. The
-        parser reports end tags by their name in the markup, but the open
-        tag may have been renamed, so matching on ``tag.name`` would fail
-        or close the wrong tag. Tags that were opened after the matching
-        tag and are still open are closed too, as `_popToTag` does.
-
-        :meta private:
-        """
         if name == self.ROOT_TAG_NAME:
             return
         source_names = self._replacer_source_names
